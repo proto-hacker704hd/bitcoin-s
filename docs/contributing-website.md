@@ -76,7 +76,12 @@ the `id` specified in the page metadata (see the existing pages for an example).
 You can create a new version of the site by running this in the `website/` directory.
 
 ```bashrc
- yarn run version [MY-VERSION-HERE]
+yarn run version [MY-VERSION-HERE]
+```
+
+You also need to manually run 
+```bashrc
+git add versioned_docs/version-[MY-VERSION-HERE]/ versioned_sidebars/version-[MY-VERSION-HERE]-sidebars.json
 ```
 
 ## Publishing the site
