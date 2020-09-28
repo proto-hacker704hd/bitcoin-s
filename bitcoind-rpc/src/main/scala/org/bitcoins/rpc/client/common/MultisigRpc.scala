@@ -1,11 +1,16 @@
 package org.bitcoins.rpc.client.common
 
-import org.bitcoins.commons.jsonmodels.bitcoind.MultiSigResult
 import org.bitcoins.commons.jsonmodels.bitcoind.RpcOpts.AddressType
+import org.bitcoins.commons.jsonmodels.bitcoind.{
+  MultiSigResult,
+  MultiSigResultPostV20,
+  MultiSigResultPreV20
+}
 import org.bitcoins.commons.serializers.JsonSerializers._
 import org.bitcoins.commons.serializers.JsonWriters._
 import org.bitcoins.core.protocol.P2PKHAddress
 import org.bitcoins.crypto.ECPublicKey
+import org.bitcoins.rpc.client.common.BitcoindVersion._
 import play.api.libs.json.{JsArray, JsNumber, JsString, Json}
 
 import scala.concurrent.Future
@@ -35,7 +40,12 @@ trait MultisigRpc { self: Client =>
            JsArray(keys.map(keyToString)),
            JsString(account)) ++ addressType.map(Json.toJson(_)).toList
 
-    bitcoindCall[MultiSigResult]("addmultisigaddress", params)
+    self.version match {
+      case V20 | Unknown =>
+        bitcoindCall[MultiSigResultPostV20]("addmultisigaddress", params)
+      case V16 | V17 | V18 | V19 | Experimental =>
+        bitcoindCall[MultiSigResultPreV20]("addmultisigaddress", params)
+    }
   }
 
   def addMultiSigAddress(
@@ -65,9 +75,15 @@ trait MultisigRpc { self: Client =>
   def createMultiSig(
       minSignatures: Int,
       keys: Vector[ECPublicKey]): Future[MultiSigResult] = {
-    bitcoindCall[MultiSigResult](
-      "createmultisig",
-      List(JsNumber(minSignatures), Json.toJson(keys.map(_.hex))))
+    self.version match {
+      case V20 | Unknown =>
+        bitcoindCall[MultiSigResultPostV20](
+          "createmultisig",
+          List(JsNumber(minSignatures), Json.toJson(keys.map(_.hex))))
+      case V16 | V17 | V18 | V19 | Experimental =>
+        bitcoindCall[MultiSigResultPreV20](
+          "createmultisig",
+          List(JsNumber(minSignatures), Json.toJson(keys.map(_.hex))))
+    }
   }
-
 }
